@@ -21,7 +21,7 @@ def plot_sic(ax, lon, lat, sic, cmap, vmin = 0, vmax = 100):
 
     ax.set_extent([-180, 180, 65, 90], crs = data_proj)
 
-    # Make the boundary circular
+    # Make the plot map boundary circular
     theta = np.linspace(0, 2 * np.pi, 100)
     center, radius = [0.5, 0.5], 0.5
     verts = np.vstack([np.sin(theta), np.cos(theta)]).T
