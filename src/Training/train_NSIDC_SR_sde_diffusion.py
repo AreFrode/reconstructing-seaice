@@ -33,11 +33,11 @@ def get_default_config():
         'encoder_block_multiples': 2,
         'decoder_block_multiples': 2,
         'embedding_dim': 128,
-        'padding_mode': 'zeros',
+        'padding_mode': 'reflect',
 
         # Dataloader settings
         'batch_size': 32,
-        'mode': '19-23-37',                # Currently 19-37-89 (all data)
+        'mode': '19-23-37',                # Currently 19-23-37 skips loading 89
 
         # Optimizer settings
         # Scale LR with the square root of GPU count
@@ -67,10 +67,17 @@ def main():
     torch.set_float32_matmul_precision('high')
     current_time = datetime.now().strftime('%d%m%H%M')
     experiment_config = sys.argv[1]
-    write_config = True
-    dev_run = False
+    fold = sys.argv[2]
+    write_config = False
+    dev_run = True
 
-    resume_ckpt = sys.argv[2] if len(sys.argv) > 2 else None
+    resume_ckpt = sys.argv[3] if len(sys.argv) > 3 else None
+
+    FOLDS_DICT = {
+        "all": NSIDC_HR_DATA_ROOT,
+    }
+
+    FOLD_DIRECTORY = FOLDS_DICT.get(fold, "all")
 
     if not os.path.exists(OUTPUT_ROOT):
         os.makedirs(OUTPUT_ROOT)
@@ -99,13 +106,15 @@ def main():
     config['num_workers'] = int(os.environ.get("SLURM_CPUS_PER_TASK"))
     config['learning_rate'] = config['base_learning_rate'] * sqrt(total_gpus)
 
-    # Needed for map scale factor
-    # config['path_to_lat'] = f"{NSIDC_RAW_DATA}/amsr2-gw1/2020/01/AMSR_U2_L3_SeaIce12km_B04_20200101.npy"
-    # config['path_to_mask_freq'] = f"{NSIDC_DATA_ROOT}/invalid_freq.npy"
-
     # Define Dataset constants
     with open(f"{NSIDC_HR_DATA_ROOT}/zarr-train/SRSample_{config['mode']}-89.zarr/labels/zarr.json") as f:
         train_samples = json.load(f)['shape'][0]
+
+    with open(f"{FOLD_DIRECTORY}/zarr-train/SRSample_{config['mode']}-89.zarr/samples_12.5km/zarr.json") as f:
+        config['latent_y_dim'] = int(json.load(f)['shape'][2] * (0.5**(len(config['channels']) - 1)))
+
+    with open(f"{FOLD_DIRECTORY}/zarr-train/SRSample_{config['mode']}-89.zarr/samples_12.5km/zarr.json") as f:
+        config['latent_x_dim'] = int(json.load(f)['shape'][3] * (0.5 ** (len(config['channels']) - 1)))
 
     config['steps_per_epoch'] = train_samples // (config['batch_size'] * total_gpus)
     config['epochs'] = config['total_gradient_updates'] // config['steps_per_epoch']
@@ -202,14 +211,6 @@ def main():
 
     lr_monitor = L.callbacks.LearningRateMonitor(logging_interval = 'step')
 
-    # Early stopping callback
-    # Temporarily disable early stopping for diffusion, since I am not sure how to make sense of it
-    # early_stopping = L.callbacks.EarlyStopping(
-    #     monitor = 'val_loss',
-    #     patience = config['early_stopping_patience'],
-    #     mode = 'min',
-    #     verbose = True
-    # )
 
     callbacks = [L.callbacks.TQDMProgressBar()]
 
