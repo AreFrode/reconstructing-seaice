@@ -72,8 +72,11 @@ Visualization/
 |- visualize_tb37v.py
 
 config/
-paths.py
+|- paths.py
 ```
+
+## Setup
+`requirements.txt` contain information regarding environment setup, however note that it does not include a prebuilt environment 
 
 ## Contact
 [Are Frode Kvanum](mailto:arefk@met.no?subject=Issue/suggestion%20for%20GitHub%20repository%20reconstructing-seaice)
