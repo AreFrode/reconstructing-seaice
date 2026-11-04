@@ -76,7 +76,23 @@ config/
 ```
 
 ## Setup
-`requirements.txt` contain information regarding environment setup, however note that it does not include a prebuilt environment 
+`environment.yml` contains a prebuilt mamba environment designed to run a x86_64 system with an NVIDIA GPU.
+
+```
+git clone https://github.com/AreFrode/reconstructing-seaice.git
+cd reconstructing-seaice
+mamba env create -f environment.yml
+mamba activate reconstructing-seaice
+```
+
+This project also depends on the external [DiffusICE](https://github.com/AreFrode/DiffusICE) diffusion framework.
+
+```
+git clone https://github.com/AreFrode/DiffusICE.git
+cd DiffusICE
+export PYTHONPATH=$PWD:$PYTHONPATH
+```
+
 
 ## Contact
 [Are Frode Kvanum](mailto:arefk@met.no?subject=Issue/suggestion%20for%20GitHub%20repository%20reconstructing-seaice)
