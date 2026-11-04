@@ -37,7 +37,7 @@ def get_default_config():
 
         # Dataloader settings
         'batch_size': 32,
-        'mode': '19-23-37-89',                # Currently 19-37-89 (all data)
+        'mode': '19-23-37-89',
 
         # Optimizer settings
         # Scale LR with the square root of GPU count
@@ -228,14 +228,6 @@ def main():
 
     lr_monitor = L.callbacks.LearningRateMonitor(logging_interval = 'step')
 
-    # Early stopping callback
-    # Temporarily disable early stopping for diffusion, since I am not sure how to make sense of it
-    # early_stopping = L.callbacks.EarlyStopping(
-    #     monitor = 'val_loss',
-    #     patience = config['early_stopping_patience'],
-    #     mode = 'min',
-    #     verbose = True
-    # )
 
     callbacks = [L.callbacks.TQDMProgressBar()]
 
