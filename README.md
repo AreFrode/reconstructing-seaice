@@ -85,7 +85,7 @@ mamba env create -f environment.yml
 mamba activate reconstructing-seaice
 ```
 
-This project also depends on the external [DiffusICE](https://github.com/AreFrode/DiffusICE) diffusion framework.
+This project also depends on the [DiffusICE](https://github.com/AreFrode/DiffusICE) diffusion framework.
 
 ```
 git clone https://github.com/AreFrode/DiffusICE.git
@@ -93,6 +93,36 @@ cd DiffusICE
 export PYTHONPATH=$PWD:$PYTHONPATH
 ```
 
+## Data preparation
+The `NSIDC/` directory contains Python scripts for downloading the raw NSIDC data sets [NSIDC-0001](https://nsidc.org/data/nsidc-0001/versions/6) and [NSIDC-AU](https://nsidc.org/data/amsru), required for training and inference.
+- `download_nsidc0001.py`. Downloads 25km SSM/IS radiances biliearly interpolated to 12.5km.
+- `download_nsidc0001_625.py`. Downloads 12.5km SSM/IS radiances biliearly interpolated to 6.25km.
+- `download_nsidcau_si125.py`. Downloads 12.5km AMSR radiances.
+- `download_nsidcau_si625.py`. Downloads 6.25km AMSR radiances
+
+The `Dataset/` directory consist of scripts that prepare the dataset by pairing, converting to Zarr arrays split into train/val/test folds and computing normalization constants.
+
+- `PrepareNSIDCData_lrhr.py`. Pairs matching SSM/IS and AMSR scenes, thresholds bad samples and processes valid samples, which are stored as new NetCDF4 files.
+- `PrepareNSIDCCDR.py`. Same as above, but prepares SSM/I data retrieved before the start of the training period.
+- `PrepareNSIDCCDR_no89.py`. Same as above, but also processes SSMI-F8 which did not provide valid 89GHz radiances.
+- `CreateNSIDCSRHRZarrDataset.py`. Converts the paired NetCDF files to .Zarr format.
+- `ComputeNSIDCHRNormalizationStatistics`. Computes the normalization constants from the .Zarr training fold.
+
+## Training
+The training script is configured to run in a SLURM allocation. The script also requires that a .json configuration file is pointed to. Training can also be resumed if a valid checkpoint is supplied, and configs otherwise is identical.
+
+- `train_NSIDC_HR_SR_sde_diffusion.py`. The main training script that trains a model which predicts all radiances. 
+- `train_NSIDC_HR_uvit.py`. Trains a determinstic baseline, in a similar manner to the diffusion model.
+- `train_NSIDC_SR_sde_diffusion.py`. Trains a diffusion model without the 89GHz radiance.
+
+## Inference
+We provide pre-trained model weights in order to run inference with the Diffusion or baseline model.
+
+- `RealizeNSIDCHRScene.py`. Runs inference on the entire test-fold of the .Zarr array
+- `RealizeNSIDCHRDeterministicScene.py`. Same as above, but for the deterministic baseline.
+- `RealizeNSIDCHRCDR.py`. Generates the historical reconstructions for the period up until the beginning of the training-dataset.
+- `RealizeNSIDCHRDeterministicCDR.py`. Same as above, but for the deterministic baseline.
+- `RealizeNSIDCHR_trainscene.py`. Runs the diffusion model in inference mode over the training and validation folds.
 
 ## Contact
 [Are Frode Kvanum](mailto:arefk@met.no?subject=Issue/suggestion%20for%20GitHub%20repository%20reconstructing-seaice)
