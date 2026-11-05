@@ -17,19 +17,6 @@ def WriteValidPaths(RAW_PATH, PATH_OUTPUT):
     retrieval_paths_ssmi_12 = []
     retrieval_paths_ssmi_6 = []
 
-    # retrieval_paths_ssmi_12.extend(FetchProductList12(
-    #     product_key='ssmi-f8',
-    #     FN_STRING='NSIDC0001_TB_PS_N_F08_25km_yyyymmdd_v6.0.nc',
-    #     start_year='1987',
-    #     start_month='07',
-    #     start_day='09',
-    #     end_year='1991',
-    #     end_month='12',
-    #     end_day='31',
-    #     THREDDS_PATH=RAW_PATH,
-    #     missing_value_threshold=0.3
-    # ))
-
     retrieval_paths_ssmi_12.extend(FetchProductList12(
         product_key='ssmi-f11',
         FN_STRING='NSIDC0001_TB_PS_N_F11_25km_yyyymmdd_v6.0.nc',
@@ -82,6 +69,32 @@ def WriteValidPaths(RAW_PATH, PATH_OUTPUT):
         missing_value_threshold=0.3
     ))
 
+    retrieval_paths_ssmi_12.extend(FetchProductList12(
+        product_key='ssmis-f17',
+        FN_STRING='NSIDC0001_TB_PS_N_F17_25km_yyyymmdd_v6.0.nc',
+        start_year='2011',
+        start_month='10',
+        start_day='05',
+        end_year='2012',
+        end_month='07',
+        end_day='01',
+        THREDDS_PATH=RAW_PATH,
+        missing_value_threshold=0.3
+    ))
+
+    retrieval_paths_ssmi_6.extend(FetchProductList6(
+        product_key='ssmis-f17',
+        FN_STRING='NSIDC0001_TB_PS_N_F17_12.5km_yyyymmdd_v6.0.nc',
+        start_year='2011',
+        start_month='10',
+        start_day='05',
+        end_year='2012',
+        end_month='07',
+        end_day='01',
+        THREDDS_PATH=RAW_PATH,
+        missing_value_threshold=0.3
+    ))
+
     with open(f"{PATH_OUTPUT}/valid_ssmi_12_paths.txt", 'w') as outfile:
         for path in retrieval_paths_ssmi_12:
             outfile.write(f"{path}\n")
@@ -93,6 +106,12 @@ def WriteValidPaths(RAW_PATH, PATH_OUTPUT):
 
 def store_reduced(samples, PATH_OUTPUT):
     for i, sample in enumerate(tqdm(samples.items())):
+        yyyymmdd = str(sample[0])
+
+        # Skip existing files
+        if os.path.exists(f"{PATH_OUTPUT}/{yyyymmdd[:4]}/{yyyymmdd[4:6]}/ssmi_nh-PS-125_{yyyymmdd}12.nc"):
+            continue
+
         with xr.open_dataset(sample[1][0], engine = 'netcdf4') as nc_ssmi_12, xr.open_dataset(sample[1][1], engine = 'netcdf4') as nc_ssmi_6:
             nc_ssmi_nanmask1937 = xr.DataArray(nc_ssmi_12.tb37v.isnull()[0].values, dims = ['yc', 'xc'])
             nc_ssmi_nanmask89 = xr.DataArray(nc_ssmi_6.tb89v.isnull()[0].values, dims = ['yc_6km', 'xc_6km'])
@@ -119,7 +138,6 @@ def store_reduced(samples, PATH_OUTPUT):
             }
         )
 
-        yyyymmdd = str(sample[0])
 
         os.makedirs(f"{PATH_OUTPUT}/{yyyymmdd[:4]}/{yyyymmdd[4:6]}/", exist_ok=True)
 
