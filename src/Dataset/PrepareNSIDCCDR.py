@@ -145,7 +145,7 @@ def store_reduced(samples, PATH_OUTPUT):
 
 def FindMatchingPairs(ssmi_12_list, ssmi_6_list):
     start_datetime = datetime(1992, 1, 1)
-    end_datetime = datetime(2002, 12, 31)
+    end_datetime = datetime(2012, 7, 1)
     delta = timedelta(days = 1)
 
     sample_dict = {}

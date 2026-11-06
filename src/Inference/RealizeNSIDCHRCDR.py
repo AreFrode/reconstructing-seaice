@@ -17,7 +17,7 @@ from glob import glob
 from tqdm import tqdm
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from config.paths import NSIDC_HR_DATA_ROOT, NSIDC_RAW_DATA, OUTPUT_ROOT, PATH_INFERENCE, PATH_SIC_RETS, NSIDC_ROOT, NOWWIND_INFERENCE, NSIDC_REDUCED_TRAINING
+from config.paths import NSIDC_HR_DATA_ROOT, NSIDC_RAW_DATA, OUTPUT_ROOT, PATH_INFERENCE, PATH_SIC_RETS, NSIDC_ROOT, NOWWIND_INFERENCE
 
 from CommonFunctions import read_config_from_csv
 from Models.NSIDC_HR_diffusion_sde import LitDiffusionEDM
@@ -223,12 +223,12 @@ def main():
     start_date = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else 0 # Set a startdate int, default entire dataloader
     end_date = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else 99999999 # Set an enddate int, default entire dataloader
 
-    testloader = make_dataloader(NSIDC_HR_DATA_ROOT, split = 'cdr', mode = config['mode'], custom_norm_constants = f"{NSIDC_REDUCED_TRAINING}/normalization_constants_train.csv")
+    testloader = make_dataloader(NSIDC_HR_DATA_ROOT, split = 'cdr', mode = config['mode'], custom_norm_constants = f"{NSIDC_HR_DATA_ROOT}/normalization_constants_train.csv")
 
 
     # Fallabck to manually point to file
-    norm_constants = read_normalization_file(f"{NSIDC_REDUCED_TRAINING}/normalization_constants_train.csv")
-    num_ensemble_members = 1
+    norm_constants = read_normalization_file(f"{NSIDC_HR_DATA_ROOT}/normalization_constants_train.csv")
+    num_ensemble_members = 12
 
     model_path = sorted(list(pathlib.Path(f"{OUTPUT_ROOT}/models/{config['model_name']}/").glob('*last.ckpt')), key = sort_by_epoch)[-1]
 

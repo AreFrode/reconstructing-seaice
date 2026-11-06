@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from tqdm import tqdm
 from netCDF4 import Dataset
 
-from config.paths import NSIDC_HR_DATA_ROOT, NSIDC_PAIRED_DATA_HR, NSIDC_CDR, NSIDC_REDUCED_TRAINING, NSIDC_TRAIN_F18, NSIDC_TRAIN_F17, NSIDC_TRAIN_F13, NSIDC_TRAIN_F13F17
+from config.paths import NSIDC_HR_DATA_ROOT, NSIDC_PAIRED_DATA_HR, NSIDC_CDR, NSIDC_HR_2009_ROOT, NSIDC_TRAIN_F18, NSIDC_TRAIN_F17, NSIDC_TRAIN_F13, NSIDC_TRAIN_F13F17
 
 def filter_by_date_range(paths, range_strs):
     outer = []
@@ -119,7 +119,7 @@ def main():
 
     TARGET_DICT = {
         "all": NSIDC_HR_DATA_ROOT,
-        "reduced": NSIDC_REDUCED_TRAINING,  # This  covers f17 + f18
+        "reduced": NSIDC_HR_2009_ROOT,  # This  covers f17 + f18
         "f13": NSIDC_TRAIN_F13,
         "f13+f17": NSIDC_TRAIN_F13F17,
         "f17": NSIDC_TRAIN_F17,
@@ -157,7 +157,7 @@ def main():
         date_ranges = [['20170101-20221231'], ['20230101-20231231'], ['20030101-20161231', '20240101-20241231'], ['19920101-20021231'], ['19870101-20021231']]
 
     else:
-        date_ranges = [['20040101-20221231'], ['20230101-20231231'], ['20030101-20031231', '20240101-20241231'], ['19920101-20021231'], ['19870101-20021231']]
+        date_ranges = [['20040101-20221231'], ['20230101-20231231'], ['20030101-20031231', '20240101-20241231'], ['19920101-20021231', '20111005-20120701'], ['19870101-20021231']]
 
     fold = folds[idx]
     date_range = date_ranges[idx]
