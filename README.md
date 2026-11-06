@@ -40,6 +40,12 @@ Manuscript_figures/
 |- Fig4.py
 |- figure_utils.py
 
+Models/
+|- NSIDC_HR_diffusion_sde.py
+|- NSIDC_HR_uvit.py
+|- loss_functions.py
+|- samplers.py
+
 NSIDC/
 |- download_nsidc0001.py
 |- download_nsidc0001_625.py
