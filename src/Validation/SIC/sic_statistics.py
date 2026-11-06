@@ -162,7 +162,7 @@ def compute_ssmi_sic_cover(sic_dict):
             results[period][yyyymmdd] = valid_sic.sum() / valid_pixels.sum()
 
 
-    f13_period = np.arange(1995, 2003)
+    f13_period = np.arange(1995, 2007)
     f13_path = f"{NOWWIND_NSIDC_RAW_DATA}/ssmi-f13"
 
     for period in tqdm(f13_period):
@@ -187,7 +187,58 @@ def compute_ssmi_sic_cover(sic_dict):
 
             results[period][yyyymmdd] = valid_sic.sum() / valid_pixels.sum()
 
-    with open(f"{PROJECT_ROOT}/Validation/SIC/results/SSMI_1992-2002.p", "wb") as fp:
+    f17_period = np.arange(2007, 2017)
+    f17_path = f"{NOWWIND_NSIDC_RAW_DATA}/ssmis-f17"
+
+    for period in tqdm(f17_period):
+        results[period] = {}
+
+        for file in tqdm(sic_dict[period], leave = False):
+            yyyymmdd = file[-13:-5]
+
+
+            with netCDF4.Dataset(f"{f17_path}/{yyyymmdd[:4]}/{yyyymmdd[4:6]}/NSIDC0001_TB_PS_N_F17_25km_{yyyymmdd}_v6.0.nc", "r") as nc:
+                ssmi19v = nc.variables['tb19v'][0]
+                ssmi19h = nc.variables['tb19h'][0]
+                ssmi23v = nc.variables['tb22v'][0]
+                ssmi37v = nc.variables['tb37v'][0]
+ 
+            ssmi_sic = nasateam_sic(ssmi19v, ssmi19h, ssmi23v, ssmi37v, "F17")
+            ssmi_sic = np.where(lsmask == 1, -1, ssmi_sic)
+            subregion_sic = np.where(subregion_mask, ssmi_sic, np.nan)
+
+            valid_sic = np.where(subregion_sic >= 15, 1, 0)
+            valid_pixels = np.where(subregion_sic >= 0, 1, 0)
+
+            results[period][yyyymmdd] = valid_sic.sum() / valid_pixels.sum()
+
+    f18_period = np.arange(2017, 2025)
+    f18_path = f"{NOWWIND_NSIDC_RAW_DATA}/ssmis-f18"
+
+    for period in tqdm(f18_period):
+        results[period] = {}
+
+        for file in tqdm(sic_dict[period], leave = False):
+            yyyymmdd = file[-13:-5]
+
+
+            with netCDF4.Dataset(f"{f18_path}/{yyyymmdd[:4]}/{yyyymmdd[4:6]}/NSIDC0001_TB_PS_N_F18_25km_{yyyymmdd}_v6.0.nc", "r") as nc:
+                ssmi19v = nc.variables['tb19v'][0]
+                ssmi19h = nc.variables['tb19h'][0]
+                ssmi23v = nc.variables['tb22v'][0]
+                ssmi37v = nc.variables['tb37v'][0]
+ 
+            ssmi_sic = nasateam_sic(ssmi19v, ssmi19h, ssmi23v, ssmi37v, "F18")
+            ssmi_sic = np.where(lsmask == 1, -1, ssmi_sic)
+            subregion_sic = np.where(subregion_mask, ssmi_sic, np.nan)
+
+            valid_sic = np.where(subregion_sic >= 15, 1, 0)
+            valid_pixels = np.where(subregion_sic >= 0, 1, 0)
+
+            results[period][yyyymmdd] = valid_sic.sum() / valid_pixels.sum()
+
+
+    with open(f"{PROJECT_ROOT}/Validation/SIC/results/SSMI_1992-2024.p", "wb") as fp:
         pickle.dump(results, fp, protocol=pickle.HIGHEST_PROTOCOL)
 
     return results
@@ -210,7 +261,7 @@ def compute_diffusion_sic_cover(sic_dict):
 
     subregion_mask = get_subregion_mask(lat, lon, subdomain_corners)
 
-    diff_period = np.arange(1992, 2003)
+    diff_period = np.append(np.arange(1992, 2003), 2011)
 
     results = {}
 
@@ -237,7 +288,7 @@ def compute_diffusion_sic_cover(sic_dict):
             results[period][yyyymmdd] = valid_sic.sum() / valid_pixels.sum()
 
 
-    with open(f"{PROJECT_ROOT}/Validation/SIC/results/DIFFUSION_1992-2002.p", "wb") as fp:
+    with open(f"{PROJECT_ROOT}/Validation/SIC/results/DIFFUSION_1992-2002_2011.p", "wb") as fp:
         pickle.dump(results, fp, protocol=pickle.HIGHEST_PROTOCOL)
 
     return results
@@ -266,21 +317,21 @@ def sic_cover_greenland(fig, ax, base_font = 16):
 
     # Start with processing AMSR files, 2003 - 2024
     try:
-        with open(f"/lustre/storeB/project/metkl/DigitalSeaIce/are-phd/SuperResolutionSeaIce/Validation/SIC/results/AMSR_2003-2024.p", "rb") as fp:
+        with open(f"{PROJECT_ROOT}/Validation/SIC/results/AMSR_2003-2024.p", "rb") as fp:
             amsr_sic_cover_2003_2024 = pickle.load(fp)
 
     except FileNotFoundError:
         amsr_sic_cover_2003_2024 = compute_amsr_sic_cover(groups)
 
     try:
-        with open(f"/lustre/storeB/project/metkl/DigitalSeaIce/are-phd/SuperResolutionSeaIce/Validation/SIC/results/SSMI_1992-2002.p", "rb") as fp:
+        with open(f"{PROJECT_ROOT}/Validation/SIC/results/SSMI_1992-2002.p", "rb") as fp:
             ssmi_sic_cover_1992_2002 = pickle.load(fp)
 
     except FileNotFoundError:
         ssmi_sic_cover_1992_2002 = compute_ssmi_sic_cover(groups)
 
     try:
-        with open(f"/lustre/storeB/project/metkl/DigitalSeaIce/are-phd/SuperResolutionSeaIce/Validation/SIC/results/DIFFUSION_1992-2002.p", "rb") as fp:
+        with open(f"{PROJECT_ROOT}/Validation/SIC/results/DIFFUSION_1992-2002.p", "rb") as fp:
             diffusion_sic_cover_1992_2002 = pickle.load(fp)
 
     except FileNotFoundError:
@@ -365,3 +416,139 @@ def sic_cover_greenland(fig, ax, base_font = 16):
     ax.legend(handles = handles, fontsize = base_font - 4, framealpha = 0.9)
 
     return fig, ax
+
+
+def main():
+    from matplotlib import pyplot as plt
+    base_font = 16
+
+    weights = "arch_transformer_deep_HR_19-23-37-89_10082035"
+    mode = weights[-20:-9]
+    PATH = f"{NOWWIND_INFERENCE}/predictions/{mode}/{weights}"
+
+    files = sorted(glob.glob(f"{PATH}/*/*/*/*.nc"))
+
+    keep_months = {11, 12, 1}
+
+    groups = defaultdict(list)
+    for path in files:
+        year, month = parse_date(path)
+        if month not in keep_months:
+            continue
+
+        # Group continuous months to same season
+        season = year - 1 if month == 1 else year
+        groups[season].append(path)
+
+
+    groups = dict(sorted(groups.items()))
+
+
+    # Start with processing AMSR files, 2003 - 2024
+    try:
+        with open(f"{PROJECT_ROOT}/Validation/SIC/results/AMSR_2003-2024.p", "rb") as fp:
+            amsr_sic_cover_2003_2024 = pickle.load(fp)
+
+    except FileNotFoundError:
+        amsr_sic_cover_2003_2024 = compute_amsr_sic_cover(groups)
+
+    try:
+        with open(f"{PROJECT_ROOT}/Validation/SIC/results/SSMI_1992-2024.p", "rb") as fp:
+            ssmi_sic_cover_1992_2024 = pickle.load(fp)
+
+    except FileNotFoundError:
+        ssmi_sic_cover_1992_2024 = compute_ssmi_sic_cover(groups)
+
+    try:
+        with open(f"{PROJECT_ROOT}/Validation/SIC/results/DIFFUSION_1992-2002_2011.p", "rb") as fp:
+            diffusion_sic_cover_1992_2002_2011 = pickle.load(fp)
+
+    except FileNotFoundError:
+        diffusion_sic_cover_1992_2002_2011 = compute_diffusion_sic_cover(groups)
+
+    
+
+    ssmi_years = []
+    ssmi_mean_values = []
+    ssmi_std_values = []
+
+    amsr_years = []
+    amsr_mean_values = []
+    amsr_std_values = [] 
+
+    diff_mean_values = []
+    diff_std_values = []
+
+    # SSMI
+    for key, value in ssmi_sic_cover_1992_2024.items():
+        ssmi_years.append(datetime.datetime.strptime(key.astype(str), "%Y"))
+
+        curr_df = pd.DataFrame.from_dict(value, orient = "index", columns = ["ice coverage fraction"])
+        curr_df.index = pd.to_datetime(curr_df.index.astype(str), format = "%Y%m%d")
+
+        ssmi_mean_values.append(curr_df.mean())
+        ssmi_std_values.append(curr_df.std())
+
+    # Diffusion
+    for key, value in diffusion_sic_cover_1992_2002_2011.items():
+        curr_df = pd.DataFrame.from_dict(value, orient = "index", columns = ["ice coverage fraction"])
+        curr_df.index = pd.to_datetime(curr_df.index.astype(str), format = "%Y%m%d")
+
+        diff_mean_values.append(curr_df.mean())
+        diff_std_values.append(curr_df.std())
+
+    # AMSR
+    for key, value in amsr_sic_cover_2003_2024.items():
+        amsr_years.append(datetime.datetime.strptime(key.astype(str), "%Y"))
+        curr_df = pd.DataFrame.from_dict(value, orient = "index", columns = ["ice coverage fraction"])
+        curr_df.index = pd.to_datetime(curr_df.index.astype(str), format = "%Y%m%d")
+
+        amsr_mean_values.append(curr_df.mean())
+        amsr_std_values.append(curr_df.std())
+
+    ssmi_years = np.array(ssmi_years)
+    amsr_years = np.array(amsr_years)
+
+    ssmi_mean_values = np.array(ssmi_mean_values).flatten()
+    ssmi_std_values = np.array(ssmi_std_values).flatten()
+    amsr_mean_values = np.array(amsr_mean_values).flatten()
+    amsr_std_values = np.array(amsr_std_values).flatten()
+    diff_mean_values = np.array(diff_mean_values).flatten()
+    diff_std_values = np.array(diff_std_values).flatten()
+
+    print(ssmi_mean_values[:12] - diff_mean_values[:12])
+    print((ssmi_mean_values[:12] - diff_mean_values[:12]).mean())
+
+    fig, ax = plt.subplots(figsize = (10, 8))
+
+    ax.plot(ssmi_years, ssmi_mean_values, 'o', color = "#56B4E9", mec = 'k', label = "SSM/IS")
+    ax.fill_between(ssmi_years, ssmi_mean_values - ssmi_std_values, ssmi_mean_values + ssmi_std_values, alpha = 0.25, color = "C0")
+
+    ax.plot(amsr_years, amsr_mean_values, 'o', color = "#E69F00", mec = 'k', label = "AMSR")
+    ax.fill_between(amsr_years, amsr_mean_values - amsr_std_values, amsr_mean_values + amsr_std_values, alpha = 0.25, color = "C1")
+
+    ax.plot(ssmi_years[:11], diff_mean_values[:-1], 'o', color = "#009E73", mec = 'k', label = "Diffusion")
+    ax.fill_between(ssmi_years[:11], diff_mean_values[:-1] - diff_std_values[:-1], diff_mean_values[:-1] + diff_std_values[:-1], alpha = 0.25, color = "C2")
+
+    ax.plot(datetime.datetime.strptime(str(2011), "%Y"), diff_mean_values[-1], 'o', color = "#009E73", mec = 'k', label = "Diffusion")
+    ax.errorbar(datetime.datetime.strptime(str(2011), "%Y"), diff_mean_values[-1], diff_std_values[-1], alpha = 0.25, color = "C2")
+
+    ax.set_title("Greenland sea", fontsize = base_font, fontweight = "bold")
+    ax.set_ylabel("Fractional sea-ice coverage", fontsize = base_font - 2)
+
+    ax.yaxis.set_label_position("right")
+    ax.yaxis.tick_right()
+    ax.set_xlabel("Year", fontsize = base_font - 2)
+    ax.xaxis.set_major_locator(mdates.YearLocator(8))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter('%Y'))
+
+    ax.grid(True)
+
+    handles, labels = ax.get_legend_handles_labels()
+    handles.append(mpatches.Patch(facecolor = "gray", alpha = 0.25, label = r"$\pm\mathrm{std}$"))
+    ax.legend(handles = handles, fontsize = base_font - 4, framealpha = 0.9)
+
+    fig.savefig(f"{PROJECT_ROOT}/Validation/SIC/figures/greenland_ice_cover_full_ssmi.png", bbox_inches = 'tight', dpi = 300)
+
+if __name__ == "__main__":
+    main()
