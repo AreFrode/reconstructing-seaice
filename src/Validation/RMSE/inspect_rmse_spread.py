@@ -316,7 +316,7 @@ def rmse_spread_skill(fig, ax, year, base_font = 16):
         amsr_path = f"{NOWWIND_NSIDC_RAW_DATA}/amsr-aq"
         amsr_str = "E"
 
-    if not os.path.exists(f"{PROJECT_ROOT}/Validation/RMSE/{year}_193789_std_flat.npy"):
+    if not os.path.exists(f"{PATH_VALIDATION}/RMSE/{year}_193789_std_flat.npy"):
         files = sorted(glob.glob(f"{PATH_DATA}/*/*/*.nc"))
 
         datetimes = []
@@ -362,12 +362,12 @@ def rmse_spread_skill(fig, ax, year, base_font = 16):
             std_ens[2, i] = var89
             rmse_ens[2, i] = sq89
 
-        np.save(f"{PROJECT_ROOT}/Validation/RMSE/{year}_193789_std_flat.npy", std_ens)
-        np.save(f"{PROJECT_ROOT}/Validation/RMSE/{year}_193789_err_flat.npy", rmse_ens)
+        np.save(f"{PATH_VALIDATION}/RMSE/{year}_193789_std_flat.npy", std_ens)
+        np.save(f"{PATH_VALIDATION}/RMSE/{year}_193789_err_flat.npy", rmse_ens)
 
     else:
-        std_ens = np.load(f"{PROJECT_ROOT}/Validation/RMSE/{year}_193789_std_flat.npy")
-        rmse_ens = np.load(f"{PROJECT_ROOT}/Validation/RMSE/{year}_193789_err_flat.npy")
+        std_ens = np.load(f"{PATH_VALIDATION}/RMSE/{year}_193789_std_flat.npy")
+        rmse_ens = np.load(f"{PATH_VALIDATION}/RMSE/{year}_193789_err_flat.npy")
 
     rmse_ens[rmse_ens == 1e20] = np.nan
 

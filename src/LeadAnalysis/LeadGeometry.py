@@ -336,7 +336,9 @@ def main():
 
     existing_data = get_stored_dates(store)
 
-    for f in tqdm(files):
+    prog_bar = tqdm(files)
+
+    for f in prog_bar:
         yyyy = int(f[-13:-9])
         mm = int(f[-9:-7])
         dd = int(f[-7:-5])
@@ -345,7 +347,7 @@ def main():
 
         if file_date in existing_data:
             continue
-
+        prog_bar.set_description_str(file_date.strftime("%Y%m%d"))
 
         with netCDF4.Dataset(f, "r") as nc:
             tb19v, tb19h, tb23v, tb37v, tb89v = loader(nc, regridder, lsmask, member = member)

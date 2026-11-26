@@ -111,7 +111,7 @@ def resolution_enhancement(fig, ax1, ax2, ax3, base_font = 16):
         results_89 = compute_psd_statistics(files, files_det, channel_str_89, 6.25, "2024")
 
 
-    colors = {"SSMIS": "#56B4E9", "AMSR2": "#E69F00", "Diffusion": "#009E73", "Deterministic": "#D66E00", "Ens. mean": "#CC79A7"}
+    colors = {"SSMIS": "#56B4E9", "AMSR2": "#E69F00", "Diffusion": "#CC79A7", "Deterministic": "#D66E00", "Ens. mean": "#009E73"}
     upper_wavelimit = 250
     ticks = [12.5, 25, 50, 100, 150, 200, 250]
 
@@ -142,6 +142,7 @@ def resolution_enhancement(fig, ax1, ax2, ax3, base_font = 16):
 
     ax3.legend(loc = "best", fontsize = base_font - 3, framealpha = 0.9)
     ax3.set_xlabel('Wavelength [km]', fontsize = base_font - 2)
+    ax1.set_title("Power spectrum", fontsize = base_font, fontweight = "bold")
 
     return fig, ax1, ax2, ax3
 

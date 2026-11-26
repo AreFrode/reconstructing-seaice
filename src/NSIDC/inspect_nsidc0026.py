@@ -8,7 +8,7 @@ import glob
 import netCDF4
 import cmocean
 import numpy as np
-from matplotlib import pyplot as plt, patches as mpatches
+from matplotlib import pyplot as plt, patches as mpatches, colors as mcolors
 from cartopy import crs as ccrs, feature as cfeature
 from cartopy.mpl.gridliner import LATITUDE_FORMATTER
 from scipy import ndimage
@@ -303,9 +303,9 @@ def validate_against_avhrr_extra_models():
     )
     ax['c'].set_title("Deterministic", fontsize = base_font, fontweight = "bold")
 
-
+    lead_cmap = mcolors.ListedColormap("#F18C08")
     mesh5 = ax['e'].pcolormesh(lon, lat, channels, transform = data_proj, cmap = "Greys_r")
-    ax['e'].pcolormesh(lon_hr, lat_hr, np.where(det_masked_labeled_leads, 1, np.nan), transform = data_proj, alpha = .4, cmap = "autumn")
+    ax['e'].pcolormesh(lon_hr, lat_hr, np.where(det_masked_labeled_leads, 1, np.nan), transform = data_proj, alpha = .3, cmap = lead_cmap)
     ax['e'].gridlines(color = gl_dict["color"],
                   alpha = gl_dict["alpha"],
                   linewidth = gl_dict["linewidth"],
@@ -602,7 +602,8 @@ def validate_against_avhrr(fig, ax1, ax2, ax3, grid = "pacific", base_font = 16)
 
     # ax3.pcolormesh(lon_hr, lat_hr, lsmask, transform = ccrs.PlateCarree(), cmap = "Greys")
     # ax3.pcolormesh(lon, lat, np.where(avhrr_lsmask > 0, 1, np.nan), transform = ccrs.PlateCarree(), cmap = "Reds", alpha = 0.35)
-    ax3.pcolormesh(lon_hr, lat_hr, np.where(masked_labeled_leads, 1, np.nan), transform = data_proj, alpha = .4, cmap = "autumn")
+    lead_cmap = mcolors.ListedColormap("#f18c08")
+    ax3.pcolormesh(lon_hr, lat_hr, np.where(masked_labeled_leads, 1, np.nan), transform = data_proj, alpha = .3, cmap = lead_cmap)
     ax3.gridlines(color = gl_dict["color"],
                   alpha = gl_dict["alpha"],
                   linewidth = gl_dict["linewidth"],
@@ -621,7 +622,7 @@ def validate_against_avhrr(fig, ax1, ax2, ax3, grid = "pacific", base_font = 16)
     cbar_ch4.set_label("Brightness Temp. [C]", fontsize = base_font - 2)
     cbar_ch4.ax.tick_params(labelsize = base_font - 4)
 
-    lead_patch = mpatches.Patch(facecolor = plt.get_cmap("autumn")(1), alpha = 0.4, edgecolor = "none", label = "Detected leads")
+    lead_patch = mpatches.Patch(facecolor = plt.get_cmap(lead_cmap)(1), alpha = 0.4, edgecolor = "none", label = "Detected leads")
     ax3.legend(handles = [lead_patch], loc = "lower left", fontsize = base_font - 4, framealpha = 0.8)
 
     return fig, ax1, ax2, ax3

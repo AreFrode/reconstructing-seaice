@@ -1,6 +1,6 @@
 import sys
 import pathlib
-PROJECT_ROOT = str(pathlib.Path().resolve().parent.parent)
+PROJECT_ROOT = str(pathlib.Path().resolve().parent)
 sys.path.insert(0, PROJECT_ROOT)
 
 import netCDF4
@@ -18,6 +18,18 @@ from matplotlib import path as mpath, dates as mdates, patches as mpatches
 
 from config.paths import NOWWIND_INFERENCE, NSIDC_HR_DATA_ROOT, NOWWIND_NSIDC_RAW_DATA
 from SIC_Retrievals.nasateam import nasateam_sic
+
+def band(ax, x, lo, hi, color, ends = (False, False)):
+    # Fill without the default outline, then draw only the top/bottom edges.
+    # `ends` adds a vertical edge at the (start, end) only where the band is not joined to another.
+    kw = dict(color = color, alpha = 0.25, lw = 1)
+    ax.fill_between(x, lo, hi, color = color, alpha = 0.25, lw = 0)
+    ax.plot(x, lo, **kw)
+    ax.plot(x, hi, **kw)
+    if ends[0]:
+        ax.plot([x[0], x[0]], [lo[0], hi[0]], **kw)
+    if ends[1]:
+        ax.plot([x[-1], x[-1]], [lo[-1], hi[-1]], **kw)
 
 def parse_date(p):
     date = pathlib.Path(p).stem.rsplit("_", 1)[1][:8]
@@ -134,10 +146,45 @@ def compute_ssmi_sic_cover(sic_dict):
 
     subregion_mask = get_subregion_mask(lat, lon, subdomain_corners)
 
+    results = {}
+
+    f8_period = np.arange(1987, 1992)
+    f8_path = f"{NOWWIND_NSIDC_RAW_DATA}/ssmi-f8"
     f11_period = np.arange(1992, 1995)
     f11_path = f"{NOWWIND_NSIDC_RAW_DATA}/ssmi-f11"
 
-    results = {}
+    for period in tqdm(f8_period):
+        results[period] = {}
+
+        for file in tqdm(sic_dict[period], leave = False):
+            yyyymmdd = file[-13:-5]
+
+            try:
+                with netCDF4.Dataset(f"{f8_path}/{yyyymmdd[:4]}/{yyyymmdd[4:6]}/NSIDC0001_TB_PS_N_F08_25km_{yyyymmdd}_v6.0.nc", "r") as nc:
+                    ssmi19v = nc.variables['tb19v'][0]
+                    ssmi19h = nc.variables['tb19h'][0]
+                    ssmi23v = nc.variables['tb22v'][0]
+                    ssmi37v = nc.variables['tb37v'][0]
+
+                ssmi_sic = nasateam_sic(ssmi19v, ssmi19h, ssmi23v, ssmi37v, "F08")
+
+            except FileNotFoundError:
+                with netCDF4.Dataset(f"{f11_path}/{yyyymmdd[:4]}/{yyyymmdd[4:6]}/NSIDC0001_TB_PS_N_F11_25km_{yyyymmdd}_v6.0.nc", "r") as nc:
+                    ssmi19v = nc.variables['tb19v'][0]
+                    ssmi19h = nc.variables['tb19h'][0]
+                    ssmi23v = nc.variables['tb22v'][0]
+                    ssmi37v = nc.variables['tb37v'][0]
+
+                ssmi_sic = nasateam_sic(ssmi19v, ssmi19h, ssmi23v, ssmi37v, "F11")
+ 
+            ssmi_sic = np.where(lsmask == 1, -1, ssmi_sic)
+            subregion_sic = np.where(subregion_mask, ssmi_sic, np.nan)
+
+            valid_sic = np.where(subregion_sic >= 15, 1, 0)
+            valid_pixels = np.where(subregion_sic >= 0, 1, 0)
+
+            results[period][yyyymmdd] = valid_sic.sum() / valid_pixels.sum()
+
 
     for period in tqdm(f11_period):
         results[period] = {}
@@ -261,7 +308,7 @@ def compute_diffusion_sic_cover(sic_dict):
 
     subregion_mask = get_subregion_mask(lat, lon, subdomain_corners)
 
-    diff_period = np.append(np.arange(1992, 2003), 2011)
+    diff_period = np.append(np.arange(1987, 2003), 2011)
 
     results = {}
 
@@ -294,16 +341,23 @@ def compute_diffusion_sic_cover(sic_dict):
     return results
 
 def sic_cover_greenland(fig, ax, base_font = 16):
+    weights_f8 = "arch_transformer_deep_19-23-37_04111604"
     weights = "arch_transformer_deep_HR_19-23-37-89_10082035"
     mode = weights[-20:-9]
+    PATH_DATA_F8 = f"{NOWWIND_INFERENCE}/predictions/{weights_f8[-17:-9]}/{weights_f8}"
     PATH = f"{NOWWIND_INFERENCE}/predictions/{mode}/{weights}"
 
+    files_f8 = sorted(
+        f for f in glob.glob(f"{PATH_DATA_F8}/*/*/*/*.nc")
+        if int(pathlib.Path(f).relative_to(PATH_DATA_F8).parts[0]) < 1992
+    )
     files = sorted(glob.glob(f"{PATH}/*/*/*/*.nc"))
+    files_comb = files_f8 + files
 
     keep_months = {11, 12, 1}
 
     groups = defaultdict(list)
-    for path in files:
+    for path in files_comb:
         year, month = parse_date(path)
         if month not in keep_months:
             continue
@@ -315,6 +369,7 @@ def sic_cover_greenland(fig, ax, base_font = 16):
 
     groups = dict(sorted(groups.items()))
 
+
     # Start with processing AMSR files, 2003 - 2024
     try:
         with open(f"{PROJECT_ROOT}/Validation/SIC/results/AMSR_2003-2024.p", "rb") as fp:
@@ -324,18 +379,18 @@ def sic_cover_greenland(fig, ax, base_font = 16):
         amsr_sic_cover_2003_2024 = compute_amsr_sic_cover(groups)
 
     try:
-        with open(f"{PROJECT_ROOT}/Validation/SIC/results/SSMI_1992-2002.p", "rb") as fp:
-            ssmi_sic_cover_1992_2002 = pickle.load(fp)
+        with open(f"{PROJECT_ROOT}/Validation/SIC/results/SSMI_1992-2024.p", "rb") as fp:
+            ssmi_sic_cover_1992_2024 = pickle.load(fp)
 
     except FileNotFoundError:
-        ssmi_sic_cover_1992_2002 = compute_ssmi_sic_cover(groups)
+        ssmi_sic_cover_1992_2024 = compute_ssmi_sic_cover(groups)
 
     try:
-        with open(f"{PROJECT_ROOT}/Validation/SIC/results/DIFFUSION_1992-2002.p", "rb") as fp:
-            diffusion_sic_cover_1992_2002 = pickle.load(fp)
+        with open(f"{PROJECT_ROOT}/Validation/SIC/results/DIFFUSION_1992-2002_2011.p", "rb") as fp:
+            diffusion_sic_cover_1992_2002_2011 = pickle.load(fp)
 
     except FileNotFoundError:
-        diffusion_sic_cover_1992_2002 = compute_diffusion_sic_cover(groups)
+        diffusion_sic_cover_1992_2002_2011 = compute_diffusion_sic_cover(groups)
 
     
 
@@ -351,7 +406,7 @@ def sic_cover_greenland(fig, ax, base_font = 16):
     diff_std_values = []
 
     # SSMI
-    for key, value in ssmi_sic_cover_1992_2002.items():
+    for key, value in ssmi_sic_cover_1992_2024.items():
         ssmi_years.append(datetime.datetime.strptime(key.astype(str), "%Y"))
 
         curr_df = pd.DataFrame.from_dict(value, orient = "index", columns = ["ice coverage fraction"])
@@ -361,7 +416,7 @@ def sic_cover_greenland(fig, ax, base_font = 16):
         ssmi_std_values.append(curr_df.std())
 
     # Diffusion
-    for key, value in diffusion_sic_cover_1992_2002.items():
+    for key, value in diffusion_sic_cover_1992_2002_2011.items():
         curr_df = pd.DataFrame.from_dict(value, orient = "index", columns = ["ice coverage fraction"])
         curr_df.index = pd.to_datetime(curr_df.index.astype(str), format = "%Y%m%d")
 
@@ -387,18 +442,68 @@ def sic_cover_greenland(fig, ax, base_font = 16):
     diff_mean_values = np.array(diff_mean_values).flatten()
     diff_std_values = np.array(diff_std_values).flatten()
 
-    print(ssmi_mean_values - diff_mean_values)
-    print((ssmi_mean_values - diff_mean_values).mean())
+    print(ssmi_mean_values[:16] - diff_mean_values[:16])
+    print((ssmi_mean_values[:16] - diff_mean_values[:16]).mean())
 
+    amsr_ssmi_diff = np.concatenate((ssmi_mean_values[16:24] - amsr_mean_values[:8], ssmi_mean_values[25:] - amsr_mean_values[8:]))
+    amsr_ssmif13 = amsr_ssmi_diff[:4]
+    amsr_ssmis = amsr_ssmi_diff[4:]
+    print(amsr_ssmif13)
+    print(amsr_ssmif13.mean())
+
+    print(amsr_ssmis)
+    print(amsr_ssmis.mean())
+
+    print(ssmi_mean_values[24] - diff_mean_values[-1])
 
     ax.plot(ssmi_years, ssmi_mean_values, 'o', color = "#56B4E9", mec = 'k', label = "SSM/IS")
-    ax.fill_between(ssmi_years, ssmi_mean_values - ssmi_std_values, ssmi_mean_values + ssmi_std_values, alpha = 0.25, color = "C0")
+    ax.fill_between(ssmi_years, ssmi_mean_values - ssmi_std_values, ssmi_mean_values + ssmi_std_values, alpha = 0.25, color = "#56B4E9")
 
-    ax.plot(amsr_years, amsr_mean_values, 'o', color = "#E69F00", mec = 'k', label = "AMSR")
-    ax.fill_between(amsr_years, amsr_mean_values - amsr_std_values, amsr_mean_values + amsr_std_values, alpha = 0.25, color = "C1")
+    # ax.plot(amsr_years, amsr_mean_values, 'o', color = "#E69F00", mec = 'k', label = "AMSR")
+    # ax.fill_between(amsr_years, amsr_mean_values - amsr_std_values, amsr_mean_values + amsr_std_values, alpha = 0.25, color = "C1")
 
-    ax.plot(ssmi_years, diff_mean_values, 'o', color = "#009E73", mec = 'k', label = "Diffusion")
-    ax.fill_between(ssmi_years, diff_mean_values - diff_std_values, diff_mean_values + diff_std_values, alpha = 0.25, color = "C2")
+    # ax.plot(ssmi_years[:16], diff_mean_values[:-1], 'o', color = "#009E73", mec = 'k', label = "Diffusion")
+    # ax.fill_between(ssmi_years[:16], diff_mean_values[:-1] - diff_std_values[:-1], diff_mean_values[:-1] + diff_std_values[:-1], alpha = 0.25, color = "C2")
+
+    y2002, y2003, y2010, y2011, y2012 = (datetime.datetime(y, 1, 1) for y in (2002, 2003, 2010, 2011, 2012))
+
+    amsr_lo = amsr_mean_values - amsr_std_values
+    amsr_hi = amsr_mean_values + amsr_std_values
+    amsr_idx = {y: i for i, y in enumerate(amsr_years)}
+
+    diff_x = ssmi_years[:16]
+    diff_lo = diff_mean_values[:-1] - diff_std_values[:-1]
+    diff_hi = diff_mean_values[:-1] + diff_std_values[:-1]
+
+    # Markers (AMSR skips 2011, where the diffusion point replaces it)
+    keep = amsr_years != y2011
+    ax.plot(amsr_years[keep], amsr_mean_values[keep], 'o', color = "#E69F00", mec = 'k', label = "AMSR")
+    ax.plot(diff_x, diff_mean_values[:-1], 'o', color = "#CC79A9", mec = 'k', label = "Diffusion")
+    ax.plot(y2011, diff_mean_values[-1], 'o', color = "#CC79A9", mec = 'k')
+
+    # Diffusion band, 1987-2002
+    band(ax, diff_x, diff_lo, diff_hi, "#CC79A9", ends = (True, False))
+
+    # Bridge diffusion 2002 -> AMSR 2003
+    band(ax,
+        [y2002, y2003],
+        [diff_lo[-1], amsr_lo[amsr_idx[y2003]]],
+        [diff_hi[-1], amsr_hi[amsr_idx[y2003]]],
+        "#E69F00",
+    )
+
+    # AMSR band, split around 2011
+    pre, post = amsr_years <= y2010, amsr_years >= y2012
+    band(ax,amsr_years[pre], amsr_lo[pre], amsr_hi[pre], "#E69F00")
+    band(ax, amsr_years[post], amsr_lo[post], amsr_hi[post], "#E69F00", ends = (False, True))
+
+    # Green band replacing AMSR over 2010 -> 2012
+    band(ax,
+        [y2010, y2011, y2012],
+        [amsr_lo[amsr_idx[y2010]], diff_mean_values[-1] - diff_std_values[-1], amsr_lo[amsr_idx[y2012]]],
+        [amsr_hi[amsr_idx[y2010]], diff_mean_values[-1] + diff_std_values[-1], amsr_hi[amsr_idx[y2012]]],
+        "#E69F00",
+    )
 
     ax.set_title("Greenland sea", fontsize = base_font, fontweight = "bold")
     ax.set_ylabel("Fractional sea-ice coverage", fontsize = base_font - 2)
@@ -414,7 +519,6 @@ def sic_cover_greenland(fig, ax, base_font = 16):
     handles, labels = ax.get_legend_handles_labels()
     handles.append(mpatches.Patch(facecolor = "gray", alpha = 0.25, label = r"$\pm\mathrm{std}$"))
     ax.legend(handles = handles, fontsize = base_font - 4, framealpha = 0.9)
-
     return fig, ax
 
 
@@ -422,16 +526,23 @@ def main():
     from matplotlib import pyplot as plt
     base_font = 16
 
+    weights_f8 = "arch_transformer_deep_19-23-37_04111604"
     weights = "arch_transformer_deep_HR_19-23-37-89_10082035"
     mode = weights[-20:-9]
+    PATH_DATA_F8 = f"{NOWWIND_INFERENCE}/predictions/{weights_f8[-17:-9]}/{weights_f8}"
     PATH = f"{NOWWIND_INFERENCE}/predictions/{mode}/{weights}"
 
+    files_f8 = sorted(
+        f for f in glob.glob(f"{PATH_DATA_F8}/*/*/*/*.nc")
+        if int(pathlib.Path(f).relative_to(PATH_DATA_F8).parts[0]) < 1992
+    )
     files = sorted(glob.glob(f"{PATH}/*/*/*/*.nc"))
+    files_comb = files_f8 + files
 
     keep_months = {11, 12, 1}
 
     groups = defaultdict(list)
-    for path in files:
+    for path in files_comb:
         year, month = parse_date(path)
         if month not in keep_months:
             continue
@@ -524,14 +635,51 @@ def main():
     ax.plot(ssmi_years, ssmi_mean_values, 'o', color = "#56B4E9", mec = 'k', label = "SSM/IS")
     ax.fill_between(ssmi_years, ssmi_mean_values - ssmi_std_values, ssmi_mean_values + ssmi_std_values, alpha = 0.25, color = "C0")
 
-    ax.plot(amsr_years, amsr_mean_values, 'o', color = "#E69F00", mec = 'k', label = "AMSR")
-    ax.fill_between(amsr_years, amsr_mean_values - amsr_std_values, amsr_mean_values + amsr_std_values, alpha = 0.25, color = "C1")
+    # ax.plot(amsr_years, amsr_mean_values, 'o', color = "#E69F00", mec = 'k', label = "AMSR")
+    # ax.fill_between(amsr_years, amsr_mean_values - amsr_std_values, amsr_mean_values + amsr_std_values, alpha = 0.25, color = "C1")
 
-    ax.plot(ssmi_years[:11], diff_mean_values[:-1], 'o', color = "#009E73", mec = 'k', label = "Diffusion")
-    ax.fill_between(ssmi_years[:11], diff_mean_values[:-1] - diff_std_values[:-1], diff_mean_values[:-1] + diff_std_values[:-1], alpha = 0.25, color = "C2")
+    # ax.plot(ssmi_years[:16], diff_mean_values[:-1], 'o', color = "#009E73", mec = 'k', label = "Diffusion")
+    # ax.fill_between(ssmi_years[:16], diff_mean_values[:-1] - diff_std_values[:-1], diff_mean_values[:-1] + diff_std_values[:-1], alpha = 0.25, color = "C2")
 
-    ax.plot(datetime.datetime.strptime(str(2011), "%Y"), diff_mean_values[-1], 'o', color = "#009E73", mec = 'k', label = "Diffusion")
-    ax.errorbar(datetime.datetime.strptime(str(2011), "%Y"), diff_mean_values[-1], diff_std_values[-1], alpha = 0.25, color = "C2")
+    y2002, y2003, y2010, y2011, y2012 = (datetime.datetime(y, 1, 1) for y in (2002, 2003, 2010, 2011, 2012))
+
+    amsr_lo = amsr_mean_values - amsr_std_values
+    amsr_hi = amsr_mean_values + amsr_std_values
+    amsr_idx = {y: i for i, y in enumerate(amsr_years)}
+
+    diff_x = ssmi_years[:16]
+    diff_lo = diff_mean_values[:-1] - diff_std_values[:-1]
+    diff_hi = diff_mean_values[:-1] + diff_std_values[:-1]
+
+    # Markers (AMSR skips 2011, where the diffusion point replaces it)
+    keep = amsr_years != y2011
+    ax.plot(amsr_years[keep], amsr_mean_values[keep], 'o', color = "#E69F00", mec = 'k', label = "AMSR")
+    ax.plot(diff_x, diff_mean_values[:-1], 'o', color = "#CC79A7", mec = 'k', label = "Diffusion")
+    ax.plot(y2011, diff_mean_values[-1], 'o', color = "#CC79A7", mec = 'k')
+
+    # Diffusion band, 1987-2002
+    band(ax, diff_x, diff_lo, diff_hi, "C2", ends = (True, False))
+
+    # Bridge diffusion 2002 -> AMSR 2003
+    band(ax,
+        [y2002, y2003],
+        [diff_lo[-1], amsr_lo[amsr_idx[y2003]]],
+        [diff_hi[-1], amsr_hi[amsr_idx[y2003]]],
+        "C2",
+    )
+
+    # AMSR band, split around 2011
+    pre, post = amsr_years <= y2010, amsr_years >= y2012
+    band(ax,amsr_years[pre], amsr_lo[pre], amsr_hi[pre], "C1")
+    band(ax, amsr_years[post], amsr_lo[post], amsr_hi[post], "C1", ends = (False, True))
+
+    # Green band replacing AMSR over 2010 -> 2012
+    band(ax,
+        [y2010, y2011, y2012],
+        [amsr_lo[amsr_idx[y2010]], diff_mean_values[-1] - diff_std_values[-1], amsr_lo[amsr_idx[y2012]]],
+        [amsr_hi[amsr_idx[y2010]], diff_mean_values[-1] + diff_std_values[-1], amsr_hi[amsr_idx[y2012]]],
+        "C2",
+    )
 
     ax.set_title("Greenland sea", fontsize = base_font, fontweight = "bold")
     ax.set_ylabel("Fractional sea-ice coverage", fontsize = base_font - 2)

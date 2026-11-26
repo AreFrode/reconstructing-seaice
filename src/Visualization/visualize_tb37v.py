@@ -17,7 +17,7 @@ from config.paths import NOWWIND_INFERENCE, NOWWIND_NSIDC_ROOT
 def plot_pdf(ax, ssmi, amsr, sr, det, channel, base_font):
     sns.kdeplot(ssmi.ravel(), ax = ax, label = "SSMIS", color="#56B4E9")
     sns.kdeplot(amsr.ravel(), ax = ax, label = "AMSR2", color="#E69F00")
-    sns.kdeplot(sr.ravel(), ax = ax, label = "Diffusion", color="#009E73")
+    sns.kdeplot(sr.ravel(), ax = ax, label = "Diffusion", color="#CC79A7")
     sns.kdeplot(det.ravel(), ax = ax, label = "Deterministic", color="#D55E00")
 
     line_ssmi = ax.lines[0]
@@ -183,6 +183,7 @@ def tb_dists(fig, ax1, ax2, ax3, base_font):
 
     print("Plot 19V")
     ax1 = plot_pdf(ax1, ssmi19v, amsr19v, diff19v, det19v, "19V", base_font)
+    ax1.set_title("Radiance distribution", fontsize = base_font, fontweight = "bold")
 
     print("Plot 37V")
     ax2 = plot_pdf(ax2, ssmi37v, amsr37v, diff37v, det37v, "37V", base_font)

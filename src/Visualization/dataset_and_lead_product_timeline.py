@@ -30,7 +30,7 @@ def simple_data_timeline(fig, ax):
         ("SSMIS", "SSMIS F18",    "ssmis-f18", [date(2009, 10, 18)], [TODAY]),
         ("AMSR", "AMSR-E (Aqua)",   "amsr-aq",   [date(2002,  6,  1)], [date(2011, 10,  4)]),
         ("AMSR", "AMSR2 (GCOM-W1)", "amsr2-gw1", [date(2012,  7,  2)], [TODAY]),
-        ("OURS", "OUR RECONSTRUCTION",       "amsr-like", [date(1992, 1, 1), date(2011, 10, 5)], [date(2002, 5, 31),date(2012, 7, 1)]),
+        ("OURS", "OUR RECONSTRUCTION",       "amsr-like", [date(1987, 7, 9), date(2011, 10, 5)], [date(2002, 5, 31),date(2012, 7, 1)]),
     ]
 
     GROUP_COLORS = {
