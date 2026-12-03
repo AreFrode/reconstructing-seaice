@@ -29,20 +29,13 @@ def get_default_config():
     return {
         # Model settings
         'model_name': None,
-        'channels': [16, 32, 64, 128, 256],
-        'encoder_block_multiples': 2,
-        'decoder_block_multiples': 2,
-        'embedding_dim': 128,
-        'padding_mode': 'reflect',
 
         # Dataloader settings
-        'batch_size': 32,
         'mode': '19-23-37-89',
 
         # Optimizer settings
         # Scale LR with the square root of GPU count
         'num_warmup_updates': 5000,
-        'base_learning_rate': 1e-4,
         'weight_decay': 1e-4,
         'accumulating_grad_batches': 1,
         'loss_mode': 'simple',
