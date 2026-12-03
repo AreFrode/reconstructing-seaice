@@ -67,7 +67,7 @@ def write_full_output_nc(x19v, x19h, x23v, x37v, x89v, x_mask_1937, x_mask_89, y
 
         ncfile.createVariable('x_hr', 'f4', ('x_hr'))
         ncfile['x_hr'][:] = x_grid_hr
-        ncfile['x_hr'].standard_name = '6.25m_projection_x_coordinate'
+        ncfile['x_hr'].standard_name = '6.25km_projection_x_coordinate'
         ncfile['x_hr'].units = "m"
 
         ncfile.createVariable('y_hr', 'f4', ('y_hr'))

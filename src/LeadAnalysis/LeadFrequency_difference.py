@@ -100,7 +100,7 @@ def lead_frequency_difference(fig, ax1, base_font = 16):
     ax1.gridlines(color = "white", alpha = 0.3, linewidth = 0.5)
 
     cbar = fig.colorbar(bar1, ax = ax1, location = "bottom", fraction = 0.05, pad = 0.01, shrink = 0.9)
-    cbar.set_label("Lead Frequency Difference [%]", fontsize = base_font - 2)
+    cbar.set_label("Lead Frequency Difference [-]", fontsize = base_font - 2)
     cbar.ax.tick_params(labelsize = base_font - 4)
 
     ax1.set_title("Lead frequency change\n(2015 - 2024) minus (1992 - 2001)", fontsize = base_font, fontweight = "bold")

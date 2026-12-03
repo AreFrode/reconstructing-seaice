@@ -506,7 +506,7 @@ def sic_cover_greenland(fig, ax, base_font = 16):
     )
 
     ax.set_title("Greenland sea", fontsize = base_font, fontweight = "bold")
-    ax.set_ylabel("Fractional sea-ice coverage", fontsize = base_font - 2)
+    ax.set_ylabel("Ice-covered area [-]", fontsize = base_font - 2)
 
     ax.yaxis.set_label_position("right")
     ax.yaxis.tick_right()
