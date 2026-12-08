@@ -316,23 +316,26 @@ class LitDiffusionEDM(L.LightningModule):
 
         time_steps, gamma = sampler.setup_schedule(N, x_12.device)
 
-        z_lr = torch.randn(batch_size, *x_12.shape[1:], device = x_12.device) * time_steps[0]
-        z_hr = torch.randn(batch_size, *x_6.shape[1:], device = x_6.device) * time_steps[0]
+        z_lr = torch.randn(batch_size, len(self.config['target_12.5km']) - 1, *x_12.shape[2:], device = x_12.device) * time_steps[0]
+        z_hr = torch.randn(batch_size, len(self.config['target_6.25km']) - 1, *x_6.shape[2:], device = x_6.device) * time_steps[0]
 
-        z_frames = torch.zeros(1 * N, z_lr.shape[2:], device = x_12.device).unsqueeze(1).repeat(1, 3, 1, 1)
+        z_frames = torch.zeros(((2 * N)), *z_lr.shape[2:], device = x_12.device).unsqueeze(1).repeat(1, 4, 1, 1)
         z_frames[0, 0] = z_lr[0, 0]
         z_frames[0, 1] = z_lr[0, 1]
         z_frames[0, 2] = z_lr[0, 2]
+        z_frames[0, 3] = z_lr[0, 3]
 
         def capture_frames(i, z_lr_step, z_hr_step, z_lr_corrected, z_hr_corrected):
             z_frames[2*i+1, 0] = z_lr_step[0, 0]
             z_frames[2*i+1, 1] = z_lr_step[0, 1]
             z_frames[2*i+1, 2] = z_lr_step[0, 2]
+            z_frames[2*i+1, 3] = z_lr_step[0, 3]
 
             if z_lr_corrected is not None:
                 z_frames[2*i+2, 0] = z_lr_corrected[0, 0]
                 z_frames[2*i+2, 1] = z_lr_corrected[0, 1]
                 z_frames[2*i+2, 2] = z_lr_corrected[0, 2]
+                z_frames[2*i+2, 3] = z_lr_corrected[0, 3]
 
         sampler.step(z_lr, z_hr, denoiser_fn, time_steps, gamma, N, step_callback=capture_frames)
 
