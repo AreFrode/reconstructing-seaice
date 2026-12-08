@@ -60,8 +60,8 @@ def main():
     current_time = datetime.now().strftime('%d%m%H%M')
     experiment_config = sys.argv[1]
     fold = sys.argv[2]
-    write_config = False
-    dev_run = True
+    write_config = True
+    dev_run = False
 
     resume_ckpt = sys.argv[3] if len(sys.argv) > 3 else None
 
