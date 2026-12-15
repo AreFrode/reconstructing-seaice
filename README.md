@@ -1,6 +1,6 @@
 # Reconstructing SeaIce
 
-This repository containes the code following the paper *Reconstructing high-resolution Arctic Sea Ice back to 1992 with Generative Machine Learning*. It includes instructions to reproduce the study, as well as code necessary to download the data sets used to train and validate the model. Pretrained model weights are also provided, in order to generate the results from this study. Finally, scripts to reproduce the figures are provided.
+This repository containes the code following the paper *A multidecadal resolution-enhanced Arctic Sea Ice record from Generative AI*. It includes instructions to reproduce the study, as well as code necessary to download the data sets used to train and validate the model. Pretrained model weights are also provided, in order to generate the results from this study. Finally, scripts to reproduce the figures are provided.
 
 ![Overview Fig.](figures/extended_data_diffusion_uvit.png)
 

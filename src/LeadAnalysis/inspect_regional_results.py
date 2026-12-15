@@ -54,7 +54,7 @@ NATURE_RC = {
 }
 
 # Okabe-Ito colour-blind safe palette
-MODEL_COLORS = {"amsr": "#E69F00", "sr": "#009E73", "ens": "#CC79A7", "det": "#D55E00"}
+MODEL_COLORS = {"amsr": "#E69F00", "sr": "#CC79A9", "ens": "#009E73", "det": "#D55E00"}
 MODEL_LABELS = {"amsr": "AMSR", "sr": "Diffusion", "ens": "Ens. mean", "det": "Deterministic"}
 
 def _panel_label(ax, letter):
@@ -263,7 +263,7 @@ def lead_reconsturction_timeline(fig, ax, base_font = 16):
     sr_mm = sr_metrics.resample(time='1ME').mean()
 
     ax.plot(amsr_mm.time, amsr_mm["lead_fraction"][:, 0], label = 'AMSR', color = "#E69F00", zorder = 2)
-    ax.plot(sr_mm.time, sr_mm["lead_fraction"][:, 0], label = 'Diffusion', alpha = 0.7, color = "#009E73", zorder = 3)
+    ax.plot(sr_mm.time, sr_mm["lead_fraction"][:, 0], label = 'Diffusion', alpha = 0.7, color = "#CC79A7", zorder = 3)
     # ax['A'].fill_between(sr_store.time, sr_store[variable].mean(dim='member')[:, 0] - sr_store[variable].std(dim="member")[:, 0], sr_store[variable].mean(dim='member')[:, 0] + sr_store[variable].std(dim="member")[:, 0], alpha=0.3, label = "1 std")
 
     ax.axvline(datetime.date.fromisoformat("2004-01-01"), ls = "--", color = "C3", zorder = 1)
@@ -288,140 +288,11 @@ def lead_reconsturction_timeline(fig, ax, base_font = 16):
 
     return fig, ax
 
-def _load_sr(nc, member = 0):
-    tb19v = nc.variables['sr_tb19v'][member, :]
-    tb19h = nc.variables['sr_tb19h'][member, :]
-    tb23v = nc.variables['sr_tb23v'][member, :]
-    tb37v = nc.variables['sr_tb37v'][member, :]
-
-    return tb19v, tb19h, tb23v, tb37v
-
-def _load_ssmi(nc):
-    ssmi19v = nc.variables['tb19v'][:]
-    ssmi19h = nc.variables['tb19h'][:]
-    ssmi23v = nc.variables['tb22v'][:]
-    ssmi37v = nc.variables['tb37v'][:]
-
-    return ssmi19v, ssmi19h, ssmi23v, ssmi37v
 
 # def sie_reconstruction_timeline(fig, ax, base_font = 16):
-def sie_reconstruction_timeline():
-    ssmi_lut = {}
-
-    for year in range(1992, 1995):
-        for m in range(1, 13):
-            ssmi_lut[f"{year}-{m:02d}"] = ["F11", "ssmi-f11"]
-
-    for m in range(1, 6):
-        ssmi_lut[f"1995-{m:02d}"] = ["F11", "ssmi-f11"]
-
-    for m in range(6, 13):
-        ssmi_lut[f"1995-{m:02d}"] = ["F13", "ssmi-f13"]
-
-    for year in range(1996, 2007):
-        for m in range(1, 13):
-            ssmi_lut[f"{year}-{m:02d}"] = ["F13", "ssmi-f13"]
-
-    for year in range(2007, 2017):
-        for m in range(1, 13):
-            ssmi_lut[f"{year}-{m:02d}"] = ["F17", "ssmis-f17"]
-
-    for year in range(2017, 2025):
-        for m in range(1, 13):
-            ssmi_lut[f"{year}-{m:02d}"] = ["F18", "ssmis-f18"]
-
-    fig, ax = plt.subplots(ncols = 2, figsize = (12, 12), sharey = True)
-
-    weights = "arch_transformer_deep_HR_19-23-37-89_10082035"
-    PATH_DATA = f"{NOWWIND_INFERENCE}/predictions/{weights[-20:-9]}/{weights}"
-
-    try:
-        sie_series = pd.read_pickle(f"{PATH_LEADS}/results/sie/{weights}.pkl").astype(float)
-        ssmi_sie_series = pd.read_pickle(f"{PATH_LEADS}/results/sie/ssmis.pkl").astype(float)
-
-    except FileNotFoundError:
-        files = sorted(glob.glob(f"{PATH_DATA}/*/*/*/*.nc"))
-
-        sie = np.zeros_like(files)
-        ssmi_sie = np.zeros_like(files)
-        ts = np.zeros_like(files, dtype = np.dtype('datetime64[D]'))
-
-        with netCDF4.Dataset(f"{NSIDC_HR_DATA_ROOT}/NSIDC-0780_SeaIceRegions_PS-N12.5km_v1.0.nc", 'r') as nc_land:
-            lsmask = np.where(nc_land.variables["sea_ice_region_surface_mask"][:] >= 30, 1, 0)
-            seaiceregion = np.where((nc_land.variables['sea_ice_region'][:] >= 1) & (nc_land.variables['sea_ice_region'][:] <= 18), nc_land.variables['sea_ice_region'][:], 0)
-
-        def sic_conditions(sic, criterion = 15):
-            return (
-                (seaiceregion == 0)
-                | (lsmask == 1)
-                | (sic < criterion)
-            )
-
-        for i, file in tqdm(enumerate(files), total = len(files)):
-            ts[i] = np.datetime64(datetime.datetime.strptime(str(pathlib.Path(file).stem).split('_')[-1][:-2], "%Y%m%d"))
-
-            with netCDF4.Dataset(file, "r") as nc: 
-                tb19v, tb19h, tb23v, tb37v = _load_sr(nc)
-
-            sic = nasateam_sic(tb19v, tb19h, tb23v, tb37v, "AMSR")
-            sic = np.where(sic_conditions(sic), 0, 1)
-            sie[i] = np.sum(sic) * (12.5**2)
-
-            print(sie[i])
-
-            date = str(ts[i].astype("datetime64[D]"))
-            year, month, day = date.split("-")
-
-            with netCDF4.Dataset(f"{NOWWIND_NSIDC_RAW_DATA}/{ssmi_lut[f"{year}-{month}"][1]}/{year}/{month}/NSIDC0001_TB_PS_N_{ssmi_lut[f"{year}-{month}"][0]}_25km_{year}{month}{day}_v6.0.nc", "r") as nc:
-                ssmi19v, ssmi19h, ssmi23v, ssmi37v = _load_ssmi(nc)
-
-            ssmi_sic = nasateam_sic(ssmi19v, ssmi19h, ssmi23v, ssmi37v, ssmi_lut[f"{year}-{month}"][0])
-            ssmi_sic = np.where(sic_conditions(ssmi_sic), 0, 1)
-            ssmi_sie[i] = np.sum(ssmi_sic) * (12.5 ** 2)
-
-        sie_series = pd.Series(sie, index = pd.DatetimeIndex(ts, name = "date"), name = "sie")
-        sie_series.to_pickle(f"{PATH_LEADS}/results/sie/{weights}.pkl")
-
-        ssmi_sie_series = pd.Series(ssmi_sie, index = pd.DatetimeIndex(ts, name = "date"), name = "sie")
-        ssmi_sie_series.to_pickle(f"{PATH_LEADS}/results/sie/ssmis.pkl")
-
-    cmap_names = ["Purples", "Blues", "Greens", "Reds"]
-    decades = sorted(set(sie_series.index.year // 10 * 10))
-
-    cmaps = {d: colormaps[cmap_names[i % len(cmap_names)]] for i, d in enumerate(decades)}
-
-    for year, ys in sie_series.groupby(sie_series.index.year):
-        decade = year // 10 * 10
-        color = cmaps[decade](0.35 + 0.6 * (year - decade) / 9)
-        ax[0].plot(ys.index.dayofyear, ys.values / 1e6, color = color, lw = 1)
-
-    for year, ys in ssmi_sie_series.groupby(sie_series.index.year):
-        decade = year // 10 * 10
-        color = cmaps[decade](0.35 + 0.6 * (year - decade) / 9)
-        ax[1].plot(ys.index.dayofyear, ys.values / 1e6, color = color, lw = 1)
-
-    handles = [mlines.Line2D([], [], color = cmaps[d](0.7), lw = 2, label = f"{d}s") for d in decades]
-    ax[0].legend(handles = handles, title = "Decade")
-    ax[0].set_xlabel("Day of year")
-    ax[1].set_xlabel("Day of year")
-    ax[0].set_ylabel("Sea Ice Extent [millions of square kilometers]")
-    ax[1].set_ylabel("Sea Ice Extent [millions of square kilometers]")
-
-    ax[0].set_title("Diffusion")
-    ax[1].set_title("SSM/IS")
-
-    ax[0].grid(True)
-    ax[1].grid(True)
-
-
-    # fig.savefig(f"{PATH_LEADS}/figures/SIE_decadal_diffusion_reconstruction.png")
-    fig.savefig(f"{PATH_LEADS}/figures/SIE_decadal_diffusion_ssmis_reconstruction.png")
-
-    # return fig, ax
 
 
 
 if __name__ == "__main__":
-    # sie_reconstruction_timeline()
     leads_scatter()
-    # lead_width_analysis()
+    lead_width_analysis()

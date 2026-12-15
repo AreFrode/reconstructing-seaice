@@ -58,10 +58,10 @@ class MultiResHeunStochasticSampler(HeunStochasticSampler):
                 dxdt_lr_step = scale_factor_step * (z_lr_step - D_out_lr_step)
                 dxdt_hr_step = scale_factor_step * (z_hr_step - D_out_hr_step)
 
-                z_lr_corrceted = z_lr_hat + dt * (0.5 * dxdt_lr + 0.5 * dxdt_lr_step)
+                z_lr_corrected = z_lr_hat + dt * (0.5 * dxdt_lr + 0.5 * dxdt_lr_step)
                 z_hr_corrected = z_hr_hat + dt * (0.5 * dxdt_hr + 0.5 * dxdt_hr_step)
 
-                z_lr = z_lr_corrceted
+                z_lr = z_lr_corrected
                 z_hr = z_hr_corrected
 
             if step_callback is not None:

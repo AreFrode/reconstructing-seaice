@@ -31,7 +31,7 @@ def visualize_statistics_subregion(fig, ax1, ax2, base_font = 16):
         lon = nc["lon_hr"][:]
 
 
-    elat0, elat1, elon0, elon1 = 76, 81, -150, -125
+    elat0, elat1, elon0, elon1 = 79, 83, -160, -140
     mask1 = get_subregion_mask(lat, lon, lat_min = elat0, lat_max = elat1, lon_min = elon0, lon_max = elon1)
     
     plat0, plat1, plon0, plon1 = 71, 75, -164, -152

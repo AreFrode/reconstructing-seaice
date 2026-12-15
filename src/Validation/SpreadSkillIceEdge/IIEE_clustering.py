@@ -12,7 +12,7 @@ import pandas as pd
 from tqdm import tqdm
 from matplotlib import pyplot as plt, ticker as mticker
 
-from config.paths import NOWWIND_INFERENCE, NSIDC_HR_DATA_ROOT, NOWWIND_NSIDC_RAW_DATA
+from config.paths import NOWWIND_INFERENCE, NSIDC_HR_DATA_ROOT, NOWWIND_NSIDC_RAW_DATA, PATH_VALIDATION
 from SIC_Retrievals.nasateam import nasateam_sic
 
 def scale_factor_map(lat, dx = 12.5, phi0_deg = 70.):
@@ -113,7 +113,7 @@ def compute_spread_skill(files, amsr_path):
 
 
 
-    with open(f"{PROJECT_ROOT}/Validation/SpreadSkillIceEdge/results/{out_str}_results.p", "wb") as fp:
+    with open(f"{PATH_VALIDATION}/SpreadSkillIceEdge/results/{out_str}_results.p", "wb") as fp:
         pickle.dump(results, fp, protocol=pickle.HIGHEST_PROTOCOL)
 
     return results
@@ -131,14 +131,14 @@ def IIEE_spread_skill(fig, ax, base_font = 16):
     files_2003 = sorted(glob.glob(f"{PATH_2003}/*/*/*.nc"))
 
     try:
-        with open(f"{PROJECT_ROOT}/Validation/SpreadSkillIceEdge/results/2024_results.p", "rb") as fp:
+        with open(f"{PATH_VALIDATION}/SpreadSkillIceEdge/results/2024_results.p", "rb") as fp:
             results_2024 = pickle.load(fp)
 
     except FileNotFoundError:
         results_2024 = compute_spread_skill(files_2024, f"{NOWWIND_NSIDC_RAW_DATA}/amsr2-gw1")
 
     try:
-        with open(f"{PROJECT_ROOT}/Validation/SpreadSkillIceEdge/results/2003_results.p", "rb") as fp:
+        with open(f"{PATH_VALIDATION}/SpreadSkillIceEdge/results/2003_results.p", "rb") as fp:
             results_2003 = pickle.load(fp)
 
     except FileNotFoundError:
@@ -195,7 +195,7 @@ def main():
 
 
     try:
-        with open(f"{PROJECT_ROOT}/Validation/SpreadSkillIceEdge/results/2003_results.p", "rb") as fp:
+        with open(f"{PATH_VALIDATION}/SpreadSkillIceEdge/results/2003_results.p", "rb") as fp:
             results_2003 = pickle.load(fp)
 
     except FileNotFoundError:

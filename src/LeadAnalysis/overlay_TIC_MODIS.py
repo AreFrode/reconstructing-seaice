@@ -11,7 +11,7 @@ import cmocean
 import scipy
 import numpy as np
 
-from matplotlib import pyplot as plt, patches as mpatches, ticker as mticker
+from matplotlib import pyplot as plt, patches as mpatches, ticker as mticker, colors as mcolors
 from pyhdf.SD import SD, SDC
 from cartopy import crs as ccrs
 from cartopy.mpl.gridliner import LATITUDE_FORMATTER
@@ -139,7 +139,7 @@ def validate_against_modis(fig, ax1, ax2, ax3, base_font = 16):
 
     rgb = image.transpose(1, 2, 0)
 
-    extent = [-50, 10, 79, 90]
+    extent = [-5, 10, 78, 83]
 
     with netCDF4.Dataset(f"{NOWWIND_INFERENCE}/predictions/{mode}/{weights}/{yyyymmdd[:4]}/{yyyymmdd[4:6]}/{yyyymmdd[6:]}/SR-AMSRSSMI_nh-PS-125_{yyyymmdd}12.nc") as nc:
         lat_hr = nc.variables['lat_hr'][:]
@@ -158,12 +158,14 @@ def validate_against_modis(fig, ax1, ax2, ax3, base_font = 16):
 
     data_proj = ccrs.PlateCarree()
 
+    lead_cmap = mcolors.ListedColormap("#F18C08")
+
     ax1.set_extent(extent, crs = data_proj)
     ax2.set_extent(extent, crs = data_proj)
     ax3.set_extent(extent, crs = data_proj)
 
     ax1.pcolormesh(lon, lat, rgb, transform = data_proj)
-    ax1.pcolormesh(myd29_lon, myd29_lat, np.where(myd29_leads, 1, np.nan), transform = data_proj, cmap = "autumn", alpha = 0.4)
+    ax1.pcolormesh(myd29_lon, myd29_lat, np.where(myd29_leads, 1, np.nan), transform = data_proj, cmap = lead_cmap, alpha = 0.3)
     gl1 = ax1.gridlines(color = "black",
                   alpha = 0.3,
                   linewidth = 0.5,
@@ -180,7 +182,7 @@ def validate_against_modis(fig, ax1, ax2, ax3, base_font = 16):
     ax2.pcolormesh(lon, lat, rgb, transform = data_proj)
     sr_lead_field = np.where(sr_masked_labeled_leads, 1, np.nan)
     sr_lead_field[seam_mask_leads] = np.nan
-    ax2.pcolormesh(lon_hr, lat_hr, sr_lead_field, transform = data_proj, cmap = "autumn", alpha = 0.4)
+    ax2.pcolormesh(lon_hr, lat_hr, sr_lead_field, transform = data_proj, cmap = lead_cmap, alpha = 0.3)
     gl2 = ax2.gridlines(color = "black",
                   alpha = 0.3,
                   linewidth = 0.5,
@@ -195,7 +197,7 @@ def validate_against_modis(fig, ax1, ax2, ax3, base_font = 16):
 
 
     ax3.pcolormesh(lon, lat, rgb, transform = data_proj)
-    ax3.pcolormesh(lon_hr, lat_hr, np.where(amsr_masked_labeled_leads, 1, np.nan), transform = data_proj, cmap = "autumn", alpha = 0.4)
+    ax3.pcolormesh(lon_hr, lat_hr, np.where(amsr_masked_labeled_leads, 1, np.nan), transform = data_proj, cmap = lead_cmap, alpha = 0.3)
     gl3 = ax3.gridlines(color = "black",
                   alpha = 0.3,
                   linewidth = 0.5,
@@ -212,7 +214,7 @@ def validate_against_modis(fig, ax1, ax2, ax3, base_font = 16):
     ax2.set_title("Diffusion leads", fontsize = base_font, fontweight = "bold")
     ax3.set_title("AMSR leads", fontsize = base_font, fontweight = "bold")
 
-    lead_patch = mpatches.Patch(facecolor = plt.get_cmap("autumn")(1), alpha = 0.4, edgecolor = "none", label = "Detected leads")
+    lead_patch = mpatches.Patch(facecolor = plt.get_cmap(lead_cmap)(1), alpha = 0.4, edgecolor = "none", label = "Detected leads")
     ax3.legend(handles = [lead_patch], loc = "lower left", fontsize = base_font - 4, framealpha = 0.8)
 
     return fig, ax1, ax2, ax3
