@@ -26,7 +26,7 @@ def scale_factor_map(lat, dx = 12.5, phi0_deg = 70.):
 def rmse(pred, obs, mask, scale_area):
         err = scale_area * (pred - obs) ** 2
         return np.sqrt(
-            np.sum(np.where(mask, 0, err), axis = (1, 2)) / 
+            np.sum(np.where(mask, 0, err), axis = (1, 2)) /
             np.sum(np.where(mask, 0, scale_area)))
 
 
@@ -140,7 +140,7 @@ def compute_bulk_rmse(files, det_path, amsr_path, ssmi_path):
         results_diffusion[yyyymmdd]["rmse_19h"] = rmse(sr19h, amsr19h, total_mask_lr, scale_factor_area_125)
         results_diffusion[yyyymmdd]["rmse_23v"] = rmse(sr23v, amsr23v, total_mask_lr, scale_factor_area_125)
         results_diffusion[yyyymmdd]["rmse_37v"] = rmse(sr37v, amsr37v, total_mask_lr, scale_factor_area_125)
-        results_diffusion[yyyymmdd]["rmse_sic"] = rmse(sr_sic, amsr_sic, total_mask_lr, scale_factor_area_125) 
+        results_diffusion[yyyymmdd]["rmse_sic"] = rmse(sr_sic, amsr_sic, total_mask_lr, scale_factor_area_125)
 
         results_diffusion[yyyymmdd]["rmse_89v"] = rmse(sr89v, amsr89v, total_mask_hr, scale_factor_area_625)
 
@@ -152,7 +152,7 @@ def compute_bulk_rmse(files, det_path, amsr_path, ssmi_path):
         results_diffusion_ensmean[yyyymmdd]["rmse_sic"] = rmse(ens_mean_sic, amsr_sic, total_mask_lr, scale_factor_area_125)
 
         results_diffusion_ensmean[yyyymmdd]["rmse_89v"] = rmse(ens_mean_sr89v, amsr89v, total_mask_hr, scale_factor_area_625)
-        
+
         results_deterministic[yyyymmdd]["rmse_19v"] = rmse(det19v, amsr19v, total_mask_lr, scale_factor_area_125)
         results_deterministic[yyyymmdd]["rmse_19h"] = rmse(det19h, amsr19h, total_mask_lr, scale_factor_area_125)
         results_deterministic[yyyymmdd]["rmse_23v"] = rmse(det23v, amsr23v, total_mask_lr, scale_factor_area_125)
@@ -160,7 +160,7 @@ def compute_bulk_rmse(files, det_path, amsr_path, ssmi_path):
         results_deterministic[yyyymmdd]["rmse_sic"] = rmse(det_sic, amsr_sic, total_mask_lr, scale_factor_area_125)
 
         results_deterministic[yyyymmdd]["rmse_89v"] = rmse(det89v, amsr89v, total_mask_hr, scale_factor_area_625)
- 
+
         results_ssmi[yyyymmdd]["rmse_19v"] = rmse(ssmi19v, amsr19v, total_mask_lr, scale_factor_area_125)
         results_ssmi[yyyymmdd]["rmse_19h"] = rmse(ssmi19h, amsr19h, total_mask_lr, scale_factor_area_125)
         results_ssmi[yyyymmdd]["rmse_23v"] = rmse(ssmi23v, amsr23v, total_mask_lr, scale_factor_area_125)
@@ -180,7 +180,7 @@ def compute_bulk_rmse(files, det_path, amsr_path, ssmi_path):
 
     with open(f"{PROJECT_ROOT}/Validation/RMSE/results/{out_str}_ssmi_bulk_rmse.p", "wb") as fp:
         pickle.dump(results_ssmi, fp, protocol=pickle.HIGHEST_PROTOCOL)
-        
+
     return results_diffusion, results_diffusion_ensmean, results_deterministic, results_ssmi
 
 
